@@ -29,30 +29,30 @@
 ### 1. Health Check (`GET /health`)
 *This shows the server successfully starting up and the `/health` endpoint returning a `200 OK`. The response confirms the model (`hustvl/yolos-tiny`) is loaded and ready, proving the "load once at startup" rule is working.*
 
-![Health Check](screenshoots/1_health_check.png)
+(screenshoots/1_health_check.png)
 
 ### 2. Successful Detection (`POST /detect` 200 OK)
 *A successful `/predict` equivalent. An image is uploaded via multipart form-data, and the server returns a structured JSON response including metadata (`width`, `height`, `seconds`) and a list of detections with `label`, `score`, and bounding `box` coordinates.*
 
-![Successful Detection](screenshoots/2_success_detect_p1.png)
-![Successful Detection](screenshoots/2_success_detect_p2.png)
+(screenshoots/2_success_detect_p1.png)
+(screenshoots/2_success_detect_p2.png)
 
 ### 3. Schema Contract (OpenAPI Docs)
 *The auto-generated Swagger UI showing the defined Pydantic schemas (`Detections`, `Detection`, `Box`). This proves the API contract was designed before the logic was written.*
 
-![Schema Contract](screenshoots/3_schema_contract.png)
+(screenshoots/3_schema_contract.png)
 
 ### 4. Graceful Error Handling (422 vs 400)
 *A visual confirmation of the two tiers of validation. The `422 Unprocessable Entity` happens automatically because the schema requires a file. The `400 Bad Request` happens because of the custom code written to catch files that aren't actually images.*
 
-![Error Handling UI](screenshoots/4_error_handling.png)
+(screenshoots/4_error_handling.png)
 
 ### 5. Uvicorn Server Log
 *The terminal log proving the server handles requests gracefully without crashing. It shows a successful mix of `200 OK` responses, `422` schema rejections, and `400` custom validation rejections.*
 
-![Server Log](screenshoots/5_Uvicorn_server_log.png)
+(screenshoots/5_Uvicorn_server_log.png)
 
 ### 6. Automated Test Script (`test_detect_submit.py`)
 *The terminal output of the test script proving the endpoint works like a client. It shows a successful image inference (`200`), a missing file rejected by the schema (`422`), and a text file rejected by our custom logic (`400`), with the exact `detail` messages printed to the console.*
 
-![Test Script Output](images/6_test_script.png)
+(images/6_test_script.png)
