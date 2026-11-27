@@ -1,23 +1,57 @@
-Part A: Week 11 Client
+# Week 11 & 12 Assignment: Weather Client & Object Detection Server
 
-API Chosen: Open-Meteo (https://api.open-meteo.com/v1/forecast)
+## Part A: Week 11 Client (Streamlit)
+**API Chosen:** Open-Meteo (`https://api.open-meteo.com/v1/forecast`)
+**Parameters:** Latitude, Longitude, hourly temperature, precipitation probability, and relative humidity over a 3-day forecast.
 
-Parameters: Latitude/Longitude, hourly temperature, precipitation probability, and humidity over a 3-day forecast.
+**Architecture & Features:**
+*   **Fetch & Parse:** The client fetches live data using `requests` and parses the nested JSON into a tidy Pandas DataFrame.
+*   **Visualization:** Data is visualized using Streamlit line and bar charts.
+*   **Caching:** Used `@st.cache_data(ttl=600)` so the UI remains snappy and avoids spamming the API when sliders are adjusted.
+*   **Graceful Errors:** Separate `try/except` blocks for `Timeout`, `HTTPError`, and `RequestException` ensure the user gets a clean UI error message instead of a Python traceback.
 
-Architecture: The client fetches live data using requests, parses the nested JSON into a tidy Pandas DataFrame, and visualizes it using Streamlit line and bar charts.
+---
 
-Caching & Error Handling: I used @st.cache_data(ttl=600) so the UI is snappy and doesn't spam the API. I wrote separate try/except blocks for Timeout, HTTPError, and RequestException so the user gets a graceful UI error instead of a Python traceback if the network fails or the coordinates are invalid.
+## Part B: Week 12 Server (FastAPI + Hugging Face)
+**Model:** Hugging Face `hustvl/yolos-tiny` (Object Detection)
 
-Part B: Week 12 Server
+**Architecture & Design Decisions:**
+*   **The Contract:** Pydantic schemas (`Box`, `Detection`, `Detections`) were defined *before* the endpoint logic. The `Detections` response model includes `width`, `height`, `seconds`, and a list of detections, giving the client the metadata it needs.
+*   **Load Once:** The Hugging Face processor and model are loaded at the module level, not inside the endpoint, so the server only takes the startup hit once.
+*   **Two-Tier Validation (422 vs 400):**
+    *   *Schema Validation (422):* A request with no file is rejected automatically by FastAPI because the endpoint requires `file: UploadFile`.
+    *   *Custom Validation (400):* FastAPI cannot check if a file is actually an image. A custom `try/except UnidentifiedImageError` block catches text files and returns a `400 Bad Request`.
 
-Model: Hugging Face hustvl/yolos-tiny (Object Detection).
+---
 
-Architecture (The Contract): I defined the Pydantic schemas (Box, Detection, Detections) before writing the endpoint logic. The Detections response model includes width, height, seconds, and a list of detections, giving the client the metadata it needs (like knowing if the model is slow vs. the network).
+## 📸 Part B: Evidence & Screenshots
 
-Validation (422 vs 400):
+### 1. Health Check (`GET /health`)
+*This shows the server successfully starting up and the `/health` endpoint returning a `200 OK`. The response confirms the model (`hustvl/yolos-tiny`) is loaded and ready, proving the "load once at startup" rule is working.*
 
-Schema Validation (422): A request with no file is rejected automatically by FastAPI because my endpoint requires file: UploadFile.
+![Health Check](images/1_health_check.png)
 
-Custom Validation (400): FastAPI cannot check if a file is actually an image. I wrote a custom try/except UnidentifiedImageError block to catch text files and return a 400 Bad Request.
+### 2. Successful Detection (`POST /detect` 200 OK)
+*A successful `/predict` equivalent. An image is uploaded via multipart form-data, and the server returns a structured JSON response including metadata (`width`, `height`, `seconds`) and a list of detections with `label`, `score`, and bounding `box` coordinates.*
 
-Load Once: The Hugging Face processor and model are loaded at the module level, not inside the endpoint, so the server only takes the 2-second load hit once at startup.
+![Successful Detection](images/2_success_detect.png)
+
+### 3. Schema Contract (OpenAPI Docs)
+*The auto-generated Swagger UI showing the defined Pydantic schemas (`Detections`, `Detection`, `Box`). This proves the API contract was designed before the logic was written.*
+
+![Schema Contract](images/3_schema_contract.png)
+
+### 4. Graceful Error Handling (422 vs 400)
+*A visual confirmation of the two tiers of validation. The `422 Unprocessable Entity` happens automatically because the schema requires a file. The `400 Bad Request` happens because of the custom code written to catch files that aren't actually images.*
+
+![Error Handling UI](images/4_error_handling.png)
+
+### 5. Uvicorn Server Log
+*The terminal log proving the server handles requests gracefully without crashing. It shows a successful mix of `200 OK` responses, `422` schema rejections, and `400` custom validation rejections.*
+
+![Server Log](images/5_server_log.png)
+
+### 6. Automated Test Script (`test_detect_submit.py`)
+*The terminal output of the test script proving the endpoint works like a client. It shows a successful image inference (`200`), a missing file rejected by the schema (`422`), and a text file rejected by our custom logic (`400`), with the exact `detail` messages printed to the console.*
+
+![Test Script Output](images/6_test_script.png)
